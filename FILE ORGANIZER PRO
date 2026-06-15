@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""
+FILE ORGANIZER PRO - SIMPLIFIED COMMAND-LINE VERSION
+"""
+
+import os
+import shutil
+from pathlib import Path
+from datetime import datetime
+
+# Folder structure
+FOLDER_STRUCTURE = {
+    "Documents": ["pdf", "doc", "docx", "txt", "xls", "xlsx", "ppt", "pptx"],
+    "Images": ["jpg", "jpeg", "png", "gif", "bmp", "svg"],
+    "Videos": ["mp4", "avi", "mkv", "mov", "wmv"],
+    "Music": ["mp3", "wav", "flac", "aac", "ogg"],
+    "Archives": ["zip", "rar", "7z", "tar", "gz"],
+    "Code": ["py", "js", "html", "css", "cpp", "c", "java"],
+    "Others": []
+}
+
+def get_folder(filename, use_smart=True):
+    """Get target folder for file"""
+    if use_smart:
+        # Smart classification by name
+        name_lower = filename.lower()
+        if any(kw in name_lower for kw in ['report', 'document', 'contract', 'invoice']):
+            return "Documents"
+        if any(kw in name_lower for kw in ['photo', 'image', 'picture', 'screenshot']):
+            return "Images"
+        if any(kw in name_lower for kw in ['video', 'movie', 'clip', 'tutorial']):
+            return "Videos"
+        if any(kw in name_lower for kw in ['music', 'song', 'audio', 'track']):
+            return "Music"
+    
+    # Default: by extension
+    ext = Path(filename).suffix.lower().replace('.', '')
+    for folder, extensions in FOLDER_STRUCTURE.items():
+        if ext in extensions:
+            return folder
+    return "Others"
+
+def organize(source, dest, use_smart=True):
+    """Organize files"""
+    if not os.path.exists(source):
+        print(f"Error: Source folder not found: {source}")
+        return
+    
+    if not os.path.exists(dest):
+        os.makedirs(dest)
+    
+    print(f"\n📂 Organizing files from: {source}")
+    print(f"📁 To: {dest}")
+    print(f"🤖 Smart classification: {use_smart}")
+    print("=" * 50)
+    
+    organized = {}
+    
+    for filename in os.listdir(source):
+        filepath = os.path.join(source, filename)
+        
+        if os.path.isfile(filepath):
+            folder = get_folder(filename, use_smart)
+            target_folder = os.path.join(dest, folder)
+            
+            if not os.path.exists(target_folder):
+                os.makedirs(target_folder)
+            
+            target_path = os.path.join(target_folder, filename)
+            
+            # Handle duplicates
+            if os.path.exists(target_path):
+                timestamp = datetime.now().strftime("_%Y%m%d_%H%M%S")
+                new_name = f"{Path(filename).stem}{timestamp}{Path(filename).suffix}"
+                target_path = os.path.join(target_folder, new_name)
+            
+            shutil.copy(filepath, target_path)
+            os.remove(filepath)
+            
+            organized[folder] = organized.get(folder, 0) + 1
+    
+    print("\n✅ ORGANIZATION COMPLETE!")
+    print("=" * 50)
+    for folder, count in organized.items():
+        print(f"  {folder}: {count} files")
+    print("=" * 50)
+
+# Main program
+if __name__ == "__main__":
+    print("=" * 50)
+    print("FILE ORGANIZER PRO - SIMPLE VERSION")
+    print("=" * 50)
+    
+    source = input("\nEnter source directory path: ").strip()
+    
+    dest = input("Enter destination (or press Enter for default): ").strip()
+    if not dest:
+        dest = source + "_organized"
+    
+    smart = input("Use smart classification? (y/n): ").strip().lower()
+    use_smart = smart == 'y'
+    
+    organize(source, dest, use_smart)
